@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Select Seat')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb" style="background:transparent">
+            <li class="breadcrumb-item"><a href="/events" style="color:var(--primary)">Movies</a></li>
+            <li class="breadcrumb-item">
+                <a th:href="@{/events/{id}(id=${show.event.id})}" style="color:var(--primary)"
+                   th:text="${show.event.title}">Event</a>
+            </li>
+            <li class="breadcrumb-item active text-muted">Select Seat</li>
+        </ol>
+    </nav>
+
+    <!-- Show Info -->
+    <div class="card mb-4 p-3">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <h5 class="mb-0" th:text="${show.event.title}">Title</h5>
+                <small class="text-muted" th:text="${show.event.genre + ' | ' + show.event.language}">Info</small>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="fw-bold" th:text="${#temporals.format(show.showTime,'EEE, dd MMM yyyy · hh:mm a')}">Time</div>
+                <small class="text-muted" th:text="${show.venue.name + ', ' + show.venue.city}">Venue</small>
+            </div>
+            <div class="col-md-4 text-end">
+                <span class="badge bg-success me-2" th:text="${show.availableSeats + ' seats left'}">Seats</span>
+                <span class="fw-bold" style="color:var(--primary)">
+                    ₹<span th:text="${show.basePrice}">0</span> / seat
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen Indicator -->
+    <div class="text-center mb-4">
+        <div style="background:linear-gradient(to bottom,#e50914,#8b0000);height:8px;width:70%;margin:0 auto;border-radius:4px"></div>
+        <small class="text-muted mt-1 d-block">SCREEN</small>
+    </div>
+
+    <!-- Flash messages -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert alert-danger"  th:text="${error}"></div>
+
+    <!-- Seat Grid -->
+    <div id="seatContainer">
+        <div th:each="rowEntry : ${seatsByRow}" class="d-flex align-items-center justify-content-center gap-2 mb-2">
+            <span style="width:24px;text-align:right;color:#666;font-size:.8rem"
+                  th:text="${T(java.lang.Character).toString((char)('A' + rowEntry.key - 1))}">A</span>
+            <div th:each="seat : ${rowEntry.value}" class="d-inline-block">
+                <button th:if="${seat.status.name() == 'AVAILABLE'}"
+                        class="seat-btn seat-available"
+                        th:data-seat-id="${seat.id}"
+                        th:data-seat-label="${seat.seatLabel}"
+                        th:data-price="${seat.price}"
+                        th:title="${seat.seatLabel}"
+                        onclick="toggleSeat(this)"
+                        th:text="${seat.seatNumber}">1</button>
+                <button th:if="${seat.status.name() == 'LOCKED'}"
+                        class="seat-btn seat-locked" disabled
+                        th:title="${seat.seatLabel + ' - Locked'}"
+                        th:text="${seat.seatNumber}">1</button>
+                <button th:if="${seat.status.name() == 'BOOKED'}"
+                        class="seat-btn seat-booked" disabled
+                        th:title="${seat.seatLabel + ' - Booked'}"
+                        th:text="${seat.seatNumber}">1</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="d-flex justify-content-center gap-4 my-4">
+        <span><span class="seat-btn seat-available me-1" style="display:inline-block;width:20px;height:20px"></span>Available</span>
+        <span><span class="seat-btn seat-selected me-1" style="display:inline-block;width:20px;height:20px"></span>Selected</span>
+        <span><span class="seat-btn seat-locked me-1" style="display:inline-block;width:20px;height:20px"></span>Locked</span>
+        <span><span class="seat-btn seat-booked me-1" style="display:inline-block;width:20px;height:20px"></span>Booked</span>
+    </div>
+
+    <!-- Booking Summary -->
+    <div class="card p-4 text-center" id="bookingSummary" style="display:none!important">
+        <h5>Booking Summary</h5>
+        <p class="mb-1">Selected: <strong id="selectedLabels">-</strong></p>
+        <p class="mb-3">Total: <strong id="totalAmount" style="color:var(--primary)">₹0</strong></p>
+        <form method="post" th:action="@{/bookings/book}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <input type="hidden" name="showId" th:value="${show.id}"/>
+            <input type="hidden" name="seatId" id="selectedSeatIdInput" value=""/>
+            <button type="submit" class="btn btn-primary px-5 py-2">
+                <i class="fas fa-ticket me-2"></i>Confirm Booking
+            </button>
+        </form>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script>
+let selected = null;
+function toggleSeat(btn) {
+    if (selected && selected !== btn) {
+        selected.classList.remove('seat-selected');
+        selected.classList.add('seat-available');
+    }
+    if (selected === btn) {
+        btn.classList.remove('seat-selected');
+        btn.classList.add('seat-available');
+        selected = null;
+        document.getElementById('bookingSummary').style.setProperty('display','none','important');
+        return;
+    }
+    btn.classList.remove('seat-available');
+    btn.classList.add('seat-selected');
+    selected = btn;
+    const label = btn.dataset.seatLabel;
+    const price = btn.dataset.price;
+    const id = btn.dataset.seatId;
+    document.getElementById('selectedLabels').textContent = label;
+    document.getElementById('totalAmount').textContent = '₹' + price;
+    document.getElementById('selectedSeatIdInput').value = id;
+    document.getElementById('bookingSummary').style.removeProperty('display');
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${event.title})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<div class="container py-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb" style="background:transparent">
+            <li class="breadcrumb-item"><a href="/events" style="color:var(--primary)">Movies</a></li>
+            <li class="breadcrumb-item active text-muted" th:text="${event.title}">Title</li>
+        </ol>
+    </nav>
+    <div class="row g-4">
+        <!-- Poster -->
+        <div class="col-md-3">
+            <div style="border-radius:12px;overflow:hidden;background:#111;min-height:350px;display:flex;align-items:center;justify-content:center">
+                <img th:if="${event.posterUrl != null and !event.posterUrl.isEmpty()}"
+                     th:src="${event.posterUrl}" th:alt="${event.title}"
+                     style="width:100%;object-fit:cover" onerror="this.style.display='none'"/>
+                <i th:if="${event.posterUrl == null or event.posterUrl.isEmpty()}"
+                   class="fas fa-film fa-5x" style="color:#333"></i>
+            </div>
+        </div>
+        <!-- Details -->
+        <div class="col-md-9">
+            <h1 class="fw-bold" th:text="${event.title}">Title</h1>
+            <div class="d-flex flex-wrap gap-2 my-3">
+                <span class="badge" style="background:var(--primary)" th:text="${event.eventType}">Type</span>
+                <span class="badge bg-secondary" th:text="${event.genre}">Genre</span>
+                <span class="badge bg-secondary" th:text="${event.language}">Language</span>
+                <span class="badge bg-dark border" th:text="${event.durationMins + ' min'}">Duration</span>
+            </div>
+            <p class="text-muted" th:text="${event.description}">Description</p>
+
+            <hr style="border-color:#2a2a2a"/>
+            <h4 class="mb-3">Upcoming Shows</h4>
+
+            <div th:if="${#lists.isEmpty(upcomingShows)}" class="text-muted">
+                No upcoming shows available.
+            </div>
+
+            <div class="row g-3" th:unless="${#lists.isEmpty(upcomingShows)}">
+                <div class="col-sm-6 col-md-4" th:each="show : ${upcomingShows}">
+                    <div class="card p-3">
+                        <div class="fw-semibold" th:text="${#temporals.format(show.showTime,'EEE, dd MMM yyyy')}">Date</div>
+                        <div class="text-muted mb-2" th:text="${#temporals.format(show.showTime,'hh:mm a')}">Time</div>
+                        <div class="small mb-1">
+                            <i class="fas fa-location-dot me-1 text-muted"></i>
+                            <span th:text="${show.venue.name + ', ' + show.venue.city}">Venue</span>
+                        </div>
+                        <div class="fw-bold mb-3" style="color:var(--primary)">
+                            <i class="fas fa-indian-rupee-sign me-1"></i>
+                            <span th:text="${show.basePrice}">0</span>
+                        </div>
+                        <div th:if="${show.availableSeats != null and show.availableSeats > 0}">
+                            <a sec:authorize="isAuthenticated()"
+                               th:href="@{/shows/{id}/seats(id=${show.id})}"
+                               class="btn btn-primary btn-sm w-100">
+                                <i class="fas fa-ticket me-1"></i>Book Seats
+                            </a>
+                            <a sec:authorize="!isAuthenticated()"
+                               href="/login" class="btn btn-outline-primary btn-sm w-100">
+                                Login to Book
+                            </a>
+                        </div>
+                        <div th:unless="${show.availableSeats != null and show.availableSeats > 0}">
+                            <button class="btn btn-secondary btn-sm w-100" disabled>Sold Out</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

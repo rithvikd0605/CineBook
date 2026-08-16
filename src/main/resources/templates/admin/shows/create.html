@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Show')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<div class="container py-4">
+    <h2 class="fw-bold mb-4"><i class="fas fa-plus me-2" style="color:var(--primary)"></i>Create Show</h2>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div class="row justify-content-center"><div class="col-md-7">
+        <div class="card p-4">
+            <form th:action="@{/admin/shows/create}" method="post" th:object="${showDTO}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="mb-3"><label class="form-label">Event *</label>
+                    <select th:field="*{eventId}" class="form-select" required>
+                        <option value="">-- Select Event --</option>
+                        <option th:each="e : ${events}" th:value="${e.id}" th:text="${e.title}">Event</option>
+                    </select></div>
+                <div class="mb-3"><label class="form-label">Venue *</label>
+                    <select th:field="*{venueId}" class="form-select" required>
+                        <option value="">-- Select Venue --</option>
+                        <option th:each="v : ${venues}" th:value="${v.id}" th:text="${v.name + ' - ' + v.city}">Venue</option>
+                    </select></div>
+                <div class="mb-3"><label class="form-label">Show Date & Time *</label>
+                    <input type="datetime-local" th:field="*{showTime}" class="form-control" required/></div>
+                <div class="mb-3"><label class="form-label">Base Price (₹) *</label>
+                    <input type="number" th:field="*{basePrice}" class="form-control" step="0.01" min="0" required/></div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Create Show</button>
+                    <a href="/admin/shows" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div></div>
+</div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
